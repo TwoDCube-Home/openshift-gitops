@@ -1,0 +1,38 @@
+# The default ingress certificate and the API server's named certificate,
+# issued by cert-manager, and the IngressController and APIServer settings
+# that serve them (cluster-certificates/).
+#
+# Sync waves: 0 holds the Certificates, 1 the IngressController and APIServer
+# settings; wave 1 is applied once every Certificate is Ready.
+# ServerSideDiff=true: the diff compares a server-side dry-run apply of each
+# manifest with the live object, so the partial IngressController and
+# APIServer manifests are compared on the fields they list.
+# retry: repeats a failed sync, for example while the RBAC from
+# openshift-gitops-rbac does not exist yet.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cluster-certificates
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    path: cluster-certificates
+    repoURL: https://github.com/TwoDCube-Home/openshift-gitops
+    targetRevision: HEAD
+  destination:
+    name: in-cluster
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - ServerSideApply=true
+    retry:
+      limit: 15
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

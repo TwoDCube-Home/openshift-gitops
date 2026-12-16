@@ -1,0 +1,24 @@
+# The API server's named certificate for api.okd4.home.zoltanszepesi.com,
+# from the letsencrypt-prod ClusterIssuer. ECDSA P-384 key; every issuance
+# generates a new key. cert-manager writes it to the Secret
+# openshift-config/api-cert, which apiserver.yaml names.
+# Delete=false,Prune=false: deleting the Application or pruning leaves it in place.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: api-cert
+  namespace: openshift-config
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  secretName: api-cert
+  dnsNames:
+    - api.okd4.home.zoltanszepesi.com
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt-prod
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always

@@ -1,0 +1,20 @@
+# RBAC for the openshift-gitops application controller (openshift-gitops-rbac/).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openshift-gitops-rbac
+  namespace: openshift-gitops
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    path: openshift-gitops-rbac
+    repoURL: https://github.com/TwoDCube-Home/openshift-gitops
+    targetRevision: HEAD
+  destination:
+    name: in-cluster
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - ServerSideApply=true

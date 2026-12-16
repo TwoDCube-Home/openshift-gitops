@@ -1,0 +1,22 @@
+# Root Application (App of Apps): syncs the Application manifests in
+# applications/. Applied by hand once with `oc apply -f root-app.yaml`.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: openshift-gitops
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    path: applications
+    repoURL: https://github.com/TwoDCube-Home/openshift-gitops
+    targetRevision: HEAD
+  destination:
+    name: in-cluster
+    namespace: openshift-gitops
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - ServerSideApply=true

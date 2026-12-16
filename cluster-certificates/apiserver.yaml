@@ -1,0 +1,21 @@
+# Partial manifest of the cluster's APIServer configuration: server-side apply
+# sets only spec.servingCerts.namedCertificates. The API server serves the
+# Secret from api-certificate.yaml for api.okd4.home.zoltanszepesi.com; the
+# internal name api-int.okd4.home.zoltanszepesi.com keeps the certificate from
+# the cluster's own CA.
+# Delete=false,Prune=false: deleting the Application or pruning leaves the
+# APIServer configuration in place.
+apiVersion: config.openshift.io/v1
+kind: APIServer
+metadata:
+  name: cluster
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  servingCerts:
+    namedCertificates:
+      - names:
+          - api.okd4.home.zoltanszepesi.com
+        servingCertificate:
+          name: api-cert
