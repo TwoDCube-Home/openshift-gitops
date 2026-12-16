@@ -1,0 +1,15 @@
+# Partial manifest of the default IngressController: server-side apply sets
+# only spec.defaultCertificate, the Secret from ingress-certificate.yaml.
+# Delete=false,Prune=false: deleting the Application or pruning leaves the
+# IngressController in place.
+apiVersion: operator.openshift.io/v1
+kind: IngressController
+metadata:
+  name: default
+  namespace: openshift-ingress-operator
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  defaultCertificate:
+    name: ingress-cert
