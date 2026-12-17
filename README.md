@@ -96,12 +96,14 @@ oc get clusteroperators kube-apiserver
   verification, and in-cluster clients (`api-int`, `kubernetes.default.svc`),
   are not affected.
 - `installationID`: when the ID first reaches `argocd-cm`, the resources this
-  instance manages do not carry the `installation-id` annotation yet, so every
-  Application shows `OutOfSync` until its next sync writes it. Automated sync
-  does not sync an Application again at a commit it has already synced
-  (self-heal is off), so the Applications that synced the commit that set the
-  ID (`root` and `openshift-gitops-instance`) stay `OutOfSync` until the next
-  merge or a sync by hand without prune; the others sync by themselves.
+  instance manages do not carry the `installation-id` annotation yet, so the
+  instance no longer tracks them. Argo CD 3.6 does not count the missing
+  annotation as a difference: the Applications stay `Synced`, and automated
+  sync does not write it. A sync of each Application, with prune off, writes
+  it (in the Argo CD UI, Sync with Prune unchecked; with the CLI,
+  `argocd app sync <application>` without `--prune`). All four Applications
+  were synced this way after the ID was set on 2026-12-17, without a new
+  kube-apiserver revision, a router rollout or a certificate reissue.
 
 ## Verification
 
@@ -122,10 +124,13 @@ Installation ID:
 oc get configmap argocd-cm -n openshift-gitops -o jsonpath='{.data.installationID}{"\n"}'
 oc get applications.argoproj.io root -n openshift-gitops \
   -o jsonpath='{range .status.resources[*]}{.namespace}/{.name}{"\n"}{end}'
+oc get apiservers.config.openshift.io cluster \
+  -o jsonpath='{.metadata.annotations.argocd\.argoproj\.io/installation-id}{"\n"}'
 ```
 
 The first command prints `openshift-gitops`; the second lists only
-Applications in `openshift-gitops`.
+Applications in `openshift-gitops`; the third prints `openshift-gitops`, as
+the same annotation does on every resource that this repository manages.
 
 ## Conventions
 
