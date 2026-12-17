@@ -25,7 +25,9 @@ and this file in the same pull request.
   that syncs this repository. Keep `spec.installationID: openshift-gitops`:
   the instance tracks only resources whose `argocd.argoproj.io/installation-id`
   annotation matches it, so a change leaves every resource untracked until
-  its Application syncs again.
+  its Application syncs again. The Applications still show `Synced` then, so
+  automated sync does not write the new annotation; each one needs a sync
+  with prune off.
 - Never force-delete a pod.
 
 ## Conventions
