@@ -1,0 +1,14 @@
+# Partial manifest of the ArgoCD resource of the cluster-scoped
+# openshift-gitops instance, the instance that syncs this repository.
+# spec.installationID: the operator copies it into argocd-cm. The instance
+# writes it as the argocd.argoproj.io/installation-id annotation on every
+# resource it applies, and tracks only resources whose annotation matches it.
+apiVersion: argoproj.io/v1beta1
+kind: ArgoCD
+metadata:
+  name: openshift-gitops
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false
+spec:
+  installationID: openshift-gitops

@@ -21,6 +21,11 @@ and this file in the same pull request.
   carries `resources-finalizer.argocd.argoproj.io`, so deleting one deletes
   the resources it manages that lack `Delete=false`, and deleting `root`
   deletes every Application.
+- `openshift-gitops-instance/` manages the ArgoCD resource of the instance
+  that syncs this repository. Keep `spec.installationID: openshift-gitops`:
+  the instance tracks only resources whose `argocd.argoproj.io/installation-id`
+  annotation matches it, so a change leaves every resource untracked until
+  its Application syncs again.
 - Never force-delete a pod.
 
 ## Conventions

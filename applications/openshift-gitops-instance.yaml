@@ -1,0 +1,26 @@
+# The ArgoCD resource of the openshift-gitops instance
+# (openshift-gitops-instance/).
+#
+# ServerSideDiff=true: the diff compares a server-side dry-run apply of the
+# partial ArgoCD manifest with the live object, on the fields it lists.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openshift-gitops-instance
+  namespace: openshift-gitops
+  annotations:
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    path: openshift-gitops-instance
+    repoURL: https://github.com/TwoDCube-Home/openshift-gitops
+    targetRevision: HEAD
+  destination:
+    name: in-cluster
+  syncPolicy:
+    automated: {}
+    syncOptions:
+      - ServerSideApply=true
