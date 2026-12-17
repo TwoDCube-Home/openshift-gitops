@@ -3,7 +3,7 @@
 GitOps source of the configuration of the okd4 cluster
 (`okd4.home.zoltanszepesi.com`, OpenShift Container Platform 5.0). The
 cluster-scoped `openshift-gitops` Argo CD instance (Red Hat OpenShift GitOps
-1.22, Argo CD 3.5) syncs it from `master` with automated sync, so a merge
+1.23, Argo CD 3.6) syncs it from `master` with automated sync, so a merge
 changes the cluster.
 
 ## Layout
@@ -14,6 +14,7 @@ changes the cluster.
 | `applications/` | One Argo CD Application per directory below. |
 | `openshift-gitops-rbac/` | ClusterRole `openshift-gitops-cert-manager-certificates` and RoleBindings in `openshift-ingress` and `openshift-config` that let the `openshift-gitops` application controller manage cert-manager Certificates in those namespaces. |
 | `cluster-certificates/` | Certificate `openshift-ingress/ingress-cert` for `*.apps.okd4.home.zoltanszepesi.com` and Certificate `openshift-config/api-cert` for `api.okd4.home.zoltanszepesi.com`, both ECDSA P-384 from the ClusterIssuer `letsencrypt-prod`. Partial manifests of IngressController `openshift-ingress-operator/default` (`spec.defaultCertificate`) and APIServer `cluster` (`spec.servingCerts.namedCertificates`), which serve them. |
+| `openshift-gitops-instance/` | Partial manifest of the ArgoCD resource `openshift-gitops/openshift-gitops` (`spec.installationID`), the instance that syncs this repository. |
 
 ## The `cluster-certificates` Application
 
@@ -25,6 +26,27 @@ changes the cluster.
   Server-Side Diff (`argocd.argoproj.io/compare-options: ServerSideDiff=true`).
 - All four objects carry `argocd.argoproj.io/sync-options: Delete=false,Prune=false`.
   Deleting the Application or pruning leaves them on the cluster.
+
+## The `openshift-gitops-instance` Application
+
+- The ArgoCD manifest is partial: server-side apply sets only
+  `spec.installationID`, and the Application compares it with Server-Side
+  Diff. The OpenShift GitOps Operator manages the rest of the resource; its
+  reconciliation of the default instance fills in unset resource requirements
+  and sets the node placement from the `GitopsService` resource, and leaves
+  `spec.installationID` as it is.
+- `installationID: openshift-gitops`: the operator copies it into the
+  `installationID` key of `argocd-cm`. The instance writes the annotation
+  `argocd.argoproj.io/installation-id: openshift-gitops` on every resource it
+  applies, next to `argocd.argoproj.io/tracking-id`, and tracks a resource
+  only when that annotation matches. The resources of the other Argo CD
+  instances on the cluster (`dev`, `verseghy`, `verseghy-website-beta`) do not
+  carry it, so this instance does not track them, also when one of their
+  Applications has the same name as one here, such as `root` in `dev`
+  (Red Hat OpenShift GitOps 1.23, "Enabling annotation-based resource tracking
+  in Argo CD").
+- The ArgoCD manifest carries `argocd.argoproj.io/sync-options: Delete=false,Prune=false`.
+  Deleting the Application or pruning leaves the instance on the cluster.
 
 ## Prerequisites not managed here
 
@@ -73,8 +95,17 @@ oc get clusteroperators kube-apiserver
   again into a kubeconfig without a pinned CA. Kubeconfigs that skip TLS
   verification, and in-cluster clients (`api-int`, `kubernetes.default.svc`),
   are not affected.
+- `installationID`: when the ID first reaches `argocd-cm`, the resources this
+  instance manages do not carry the `installation-id` annotation yet, so every
+  Application shows `OutOfSync` until its next sync writes it. Automated sync
+  does not sync an Application again at a commit it has already synced
+  (self-heal is off), so the Applications that synced the commit that set the
+  ID (`root` and `openshift-gitops-instance`) stay `OutOfSync` until the next
+  merge or a sync by hand without prune; the others sync by themselves.
 
 ## Verification
+
+Certificates:
 
 ```sh
 for h in api.okd4.home.zoltanszepesi.com:6443 console-openshift-console.apps.okd4.home.zoltanszepesi.com:443; do
@@ -84,6 +115,17 @@ done
 ```
 
 Both should show a Let's Encrypt issuer and `NIST CURVE: P-384`.
+
+Installation ID:
+
+```sh
+oc get configmap argocd-cm -n openshift-gitops -o jsonpath='{.data.installationID}{"\n"}'
+oc get applications.argoproj.io root -n openshift-gitops \
+  -o jsonpath='{range .status.resources[*]}{.namespace}/{.name}{"\n"}{end}'
+```
+
+The first command prints `openshift-gitops`; the second lists only
+Applications in `openshift-gitops`.
 
 ## Conventions
 
